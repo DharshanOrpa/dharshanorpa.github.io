@@ -1,15 +1,16 @@
 {
-  "version": "3.0",
+  "version": "3.1",
   "profile": {
     "name": "Dharshan Orbegoso",
     "headline": "Engineering | Automation | Innovation",
     "showreel": "",
-    "linkedin": "",
-    "whatsapp": "",
+    "linkedin": "https://www.linkedin.com/feed/",
+    "whatsapp": "+51941616607",
     "instagram": "",
     "facebook": "",
-    "email": "",
-    "analytics": ""
+    "email": "elderorbegoso22@gmail.com",
+    "analytics": "",
+    "youtube": ""
   },
   "projects": [
     {
