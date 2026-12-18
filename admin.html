@@ -59,6 +59,8 @@ html{scroll-padding-top:74px}
 #linkedin-studio textarea{resize:vertical;line-height:1.5;min-height:340px}
 #linkedin-studio .ls-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 #linkedin-studio .ls-actions>*{margin:0;min-width:0;min-height:46px;text-align:center;display:flex;align-items:center;justify-content:center}
+#linkedin-studio #ls-copy,#linkedin-studio .ls-native-note{grid-column:1/-1}
+#linkedin-studio .ls-native-note{min-height:0;display:block;text-align:left;margin:0 0 6px;color:#aabbd0}
 #linkedin-studio a.ls-primary{background:#0a66c2;border:1px solid #6baded;border-radius:8px;color:white;font-weight:700;padding:10px;text-decoration:none}
 #linkedin-studio a.ls-link{display:inline-block;padding:9px 0;color:#78d4ff}
 #linkedin-studio #ls-reset,#linkedin-studio #ls-copylink{margin-left:0}
@@ -76,7 +78,7 @@ html{scroll-padding-top:74px}
 <div id="ls-content" hidden>
 <div class="ls-grid">
 <div class="ls-preview"><h3>Tarjeta del proyecto</h3><img id="ls-cover" alt="Portada para LinkedIn" loading="lazy"><h4 id="ls-name"></h4><p id="ls-description"></p><a id="ls-view" target="_blank" rel="noopener noreferrer" class="ls-link">Ver proyecto en el portafolio ↗</a><p class="hint" id="ls-card-note"></p></div>
-<div class="ls-draft"><label for="ls-text">Publicación completa (texto y enlace, editable)</label><textarea id="ls-text" spellcheck="true" rows="18"></textarea><button type="button" id="ls-reset">Restablecer plantilla</button><div class="ls-actions"><button class="primary" type="button" id="ls-copy">Copiar publicación completa</button><a id="ls-open" target="_blank" rel="noopener noreferrer" class="ls-primary">Abrir LinkedIn web ↗</a></div><button type="button" id="ls-copylink">Copiar enlace del proyecto</button><p class="hint">En el celular: copia la publicación completa, abre la aplicación de LinkedIn, inicia una publicación y pega una sola vez. En computadora: usa Abrir LinkedIn web e inicia una publicación. Espera la tarjeta del enlace y revisa el formato antes de publicar.</p></div>
+<div class="ls-draft"><label for="ls-text">Publicación completa (texto y enlace, editable)</label><textarea id="ls-text" spellcheck="true" rows="18"></textarea><button type="button" id="ls-reset">Restablecer plantilla</button><div class="ls-actions"><button class="primary" type="button" id="ls-copy">Copiar publicación completa</button><p class="hint ls-native-note">Para la aplicación de LinkedIn: abre una nueva publicación y pega el texto con su enlace.</p><button type="button" id="ls-copytext">1. Copiar solo texto</button><a id="ls-open" target="_blank" rel="noopener noreferrer" class="ls-primary">2. Abrir publicación directa ↗</a></div><button type="button" id="ls-copylink">Copiar enlace del proyecto</button><p class="hint">La publicación directa abre el editor web con el enlace adjunto. Pega solo el texto para no duplicar el enlace. Desde el celular, si el navegador elimina los saltos de línea, usa la aplicación de LinkedIn y la opción Copiar publicación completa.</p></div>
 </div></div>
 </section><div class="layout" id="projects" hidden><section><h2>Proyectos</h2><button id="add" disabled>+ Nuevo proyecto</button><div id="list"></div></section><section id="editor">Selecciona un proyecto.</section></div><div class="publish"><button class="primary" id="publish" disabled>Preparar publicación de cambios</button><p class="hint">Copia los cambios y abre GitHub. Pega el contenido y confirma los cambios para publicarlos.</p></div></main></div>
 <div id="studio-social" role="tabpanel" aria-labelledby="studio-social-tab" hidden>
@@ -158,7 +160,7 @@ load();</script><script>
 (function(){
 'use strict';
 const get=id=>document.getElementById(id);
-const ui={select:get('ls-project'),status:get('ls-status'),content:get('ls-content'),cover:get('ls-cover'),name:get('ls-name'),description:get('ls-description'),view:get('ls-view'),cardNote:get('ls-card-note'),text:get('ls-text'),open:get('ls-open'),refresh:get('ls-refresh'),copy:get('ls-copy'),copylink:get('ls-copylink'),reset:get('ls-reset')};
+const ui={select:get('ls-project'),status:get('ls-status'),content:get('ls-content'),cover:get('ls-cover'),name:get('ls-name'),description:get('ls-description'),view:get('ls-view'),cardNote:get('ls-card-note'),text:get('ls-text'),open:get('ls-open'),refresh:get('ls-refresh'),copy:get('ls-copy'),copytext:get('ls-copytext'),copylink:get('ls-copylink'),reset:get('ls-reset')};
 const base='https://dharshanorpa.github.io/';
 const known=new Set(['marsh','previx','electrical-design','etap','smart-attendance','visicooler-finder','smart-pump','raise-boring-simulator']);
 const tags={marsh:'#IndustrialAutomation',previx:'#Safety #DigitalTransformation','electrical-design':'#ElectricalEngineering',etap:'#PowerSystems','smart-attendance':'#DigitalTransformation','visicooler-finder':'#AssetManagement','smart-pump':'#IoT','raise-boring-simulator':'#MiningTechnology'};
@@ -197,7 +199,7 @@ function show(id){
  ui.name.textContent=p.title;
  ui.description.textContent=asText(p.description);
  ui.view.href=direct(p);
- ui.open.href='https://www.linkedin.com/feed/';
+ ui.open.href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(shareUrl(p));
  ui.cover.hidden=true;ui.cover.removeAttribute('src');
  if(known.has(p.id)){
   ui.cover.hidden=false;ui.cover.src='linkedin-'+p.id+'.jpg';
@@ -238,6 +240,16 @@ async function copyText(value){
  const input=document.createElement('textarea');input.value=value;input.setAttribute('readonly','');input.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';document.body.append(input);input.focus();input.select();input.setSelectionRange(0,value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}input.remove();return ok;
 }
 ui.copy.addEventListener('click',async()=>{if(await copyText(ui.text.value))say('Publicación completa copiada. En el celular, abre la aplicación de LinkedIn e inicia una publicación. Pega una sola vez y espera la tarjeta del proyecto.');else{ui.text.focus();ui.text.select();say('Publicación completa seleccionada. Usa la opción Copiar de tu dispositivo y pégala en LinkedIn.')}});
+// El editor directo de LinkedIn ya lleva el enlace. Copiar solo el texto
+// evita que aparezca dos veces al pegar el borrador.
+ui.copytext.addEventListener('click',async()=>{
+ const p=catalog.find(item=>item.id===chosen);if(!p)return;
+ const link=shareUrl(p);
+ const text=ui.text.value.replace(/\s+$/,'');
+ const withoutLink=text.endsWith(link)?text.slice(0,-link.length).trimEnd():text;
+ if(await copyText(withoutLink))say('Texto copiado sin repetir el enlace. Pulsa Abrir publicación directa y pégalo encima de la tarjeta.');
+ else{ui.text.focus();ui.text.setSelectionRange(0,withoutLink.length);say('Selecciona y copia solo el texto, sin el enlace final. Después abre la publicación directa.')}
+});
 ui.copylink.addEventListener('click',async()=>{const p=catalog.find(item=>item.id===chosen);if(!p)return;const link=shareUrl(p);if(await copyText(link))say('Enlace copiado.');else prompt('Copia este enlace:',link)});
 window.openLinkedInStudio=function(id){
  tab('linkedin-studio');
