@@ -20,20 +20,53 @@ async function profile(){try{const r=await fetch('projects.json',{cache:'no-stor
 async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch{const a=node('textarea');a.value=text;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
 
 const section=document.getElementById('impacto-social');
+function mountProjectFilter(){
+ const section=document.getElementById('proyectos'),filters=document.getElementById('filters'),box=document.getElementById('pc-mobile-filter'),select=document.getElementById('pc-category');
+ if(!section||!filters||!box||!select)return;
+ const buttons=()=>Array.from(filters.querySelectorAll('button'));
+ function syncSelection(){const list=buttons(),i=list.findIndex(b=>b.getAttribute('aria-pressed')==='true');if(i>=0)select.value=String(i);}
+ function build(){const list=buttons();if(!list.length){box.hidden=true;section.classList.remove('pc-filter-ready');return}
+  select.replaceChildren();list.forEach((b,i)=>{const option=node('option',i===0&&b.textContent.trim()==='Todos'?'Todos los proyectos':b.textContent.trim());option.value=String(i);select.append(option)});
+  syncSelection();box.hidden=false;section.classList.add('pc-filter-ready');
+ }
+ select.addEventListener('change',()=>{const b=buttons()[Number(select.value)];if(b)b.click()});
+ filters.addEventListener('click',()=>queueMicrotask(syncSelection));
+ if(typeof MutationObserver!=='undefined')new MutationObserver(build).observe(filters,{childList:true});
+ build();
+}
+mountProjectFilter();
 function mountCarousel(id,cardSelector){
- const track=document.getElementById(id), controls=document.querySelector('[data-carousel-controls="'+id+'"]');
+ const track=document.getElementById(id),controls=document.querySelector('[data-carousel-controls="'+id+'"]');
  if(!track||!controls)return;
  const prev=controls.querySelector('[data-carousel-prev]'),next=controls.querySelector('[data-carousel-next]'),count=controls.querySelector('[data-carousel-count]');
  const cards=()=>Array.from(track.querySelectorAll(cardSelector));
  const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- function metrics(){const list=cards(),rect=track.getBoundingClientRect(),visible=list.map((card,i)=>({i,r:card.getBoundingClientRect()})).filter(x=>x.r.right>rect.left+2&&x.r.left<rect.right-2);return {list,rect,first:visible[0]?.i??0,last:visible.at(-1)?.i??0}}
- function update(){const {list,first,last}=metrics(),width=track.clientWidth,max=Math.max(0,track.scrollWidth-width);controls.hidden=!list.length||!width||max<3;if(!list.length){count.textContent='';return}count.textContent=(first===last?String(first+1):(first+1)+'–'+(last+1))+' de '+list.length;prev.disabled=track.scrollLeft<3;next.disabled=track.scrollLeft>=max-3;}
- function step(direction){const {list,rect,first,last}=metrics();if(!list.length)return;const n=Math.max(1,last-first+1),target=Math.max(0,Math.min(list.length-1,first+direction*n));track.scrollTo({left:track.scrollLeft+list[target].getBoundingClientRect().left-rect.left,behavior:reduced()?'auto':'smooth'});}
+ let rafPending=false,pointer=null,dragged=false;
+ function metrics(){
+  const list=cards(),rect=track.getBoundingClientRect(),width=track.clientWidth;
+  const sizes=list.map((card,i)=>({i,r:card.getBoundingClientRect()}));
+  const visible=sizes.filter(x=>Math.min(x.r.right,rect.right)-Math.max(x.r.left,rect.left)>=Math.min(x.r.width||x.r.right-x.r.left,width)*.52);
+  const nearest=sizes.reduce((best,x)=>!best||Math.abs(x.r.left-rect.left)<Math.abs(best.r.left-rect.left)?x:best,null);
+  const first=visible[0]?.i??nearest?.i??0,last=visible.at(-1)?.i??first;
+  const cardWidth=sizes[0]?(sizes[0].r.width||sizes[0].r.right-sizes[0].r.left):0;
+  const pitch=sizes.length>1?Math.abs(sizes[1].r.left-sizes[0].r.left):cardWidth;
+  const page=pitch>0?Math.max(1,Math.round((width+Math.max(0,pitch-cardWidth))/pitch)):1;
+  return {list,rect,first,last,page};
+ }
+ function update(){const {list,first,last}=metrics(),width=track.clientWidth,max=Math.max(0,track.scrollWidth-width);controls.hidden=!list.length||!width||max<3;if(!list.length){count.textContent='';return}const label=(first===last?String(first+1):(first+1)+'–'+(last+1))+' de '+list.length;if(count.textContent!==label)count.textContent=label;prev.disabled=track.scrollLeft<3;next.disabled=track.scrollLeft>=max-3;}
+ function schedule(){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;update()})}
+ function step(direction){const {list,rect,first,page}=metrics();if(!list.length)return;const target=Math.max(0,Math.min(list.length-1,first+direction*page));track.scrollTo({left:track.scrollLeft+list[target].getBoundingClientRect().left-rect.left,behavior:reduced()?'auto':'smooth'})}
  prev.onclick=()=>step(-1);next.onclick=()=>step(1);
- track.addEventListener('scroll',update,{passive:true});
- if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{track.scrollLeft=0;requestAnimationFrame(update)}).observe(track,{childList:true});
- if(typeof ResizeObserver!=='undefined')new ResizeObserver(update).observe(track);
- window.addEventListener('resize',update);requestAnimationFrame(update);
+ track.addEventListener('scroll',schedule,{passive:true});
+ // Native touch scrolling retains momentum. A swipe beginning on a button is not a tap.
+ track.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,id:e.pointerId};dragged=false},{passive:true});
+ track.addEventListener('pointermove',e=>{if(pointer&&pointer.id===e.pointerId&&Math.abs(e.clientX-pointer.x)>12)dragged=true},{passive:true});
+ track.addEventListener('pointercancel',()=>{if(pointer)dragged=true;pointer=null},{passive:true});
+ track.addEventListener('pointerup',()=>{pointer=null},{passive:true});
+ track.addEventListener('click',e=>{if(dragged&&e.detail!==0&&e.target.closest('button,a')){e.preventDefault();e.stopImmediatePropagation();dragged=false}},true);
+ if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{track.scrollLeft=0;schedule()}).observe(track,{childList:true});
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(schedule).observe(track);
+ window.addEventListener('resize',schedule);schedule();
 }
 mountCarousel('grid','.project');mountCarousel('be-initiativeList','.be-card');mountCarousel('be-communityList','.be-card');
 function renderCommunity(){
