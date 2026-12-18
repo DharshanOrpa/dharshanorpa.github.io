@@ -76,7 +76,7 @@ html{scroll-padding-top:74px}
 <div id="ls-content" hidden>
 <div class="ls-grid">
 <div class="ls-preview"><h3>Tarjeta del proyecto</h3><img id="ls-cover" alt="Portada para LinkedIn" loading="lazy"><h4 id="ls-name"></h4><p id="ls-description"></p><a id="ls-view" target="_blank" rel="noopener noreferrer" class="ls-link">Ver proyecto en el portafolio ↗</a><p class="hint" id="ls-card-note"></p></div>
-<div class="ls-draft"><label for="ls-text">Texto ejecutivo (editable)</label><textarea id="ls-text" spellcheck="true" rows="18"></textarea><button type="button" id="ls-reset">Restablecer plantilla</button><div class="ls-actions"><button class="primary" type="button" id="ls-copy">1. Copiar texto ejecutivo</button><a id="ls-open" target="_blank" rel="noopener noreferrer" class="ls-primary">2. Abrir LinkedIn ↗</a></div><button type="button" id="ls-copylink">Copiar enlace del proyecto</button><p class="hint">Pega el texto en LinkedIn y conserva la tarjeta adjunta. Si la tarjeta no aparece, pega también el enlace. Revisa la cuenta, el contenido y las evidencias antes de publicar.</p></div>
+<div class="ls-draft"><label for="ls-text">Texto ejecutivo (editable)</label><textarea id="ls-text" spellcheck="true" rows="18"></textarea><button type="button" id="ls-reset">Restablecer plantilla</button><div class="ls-actions"><button class="primary" type="button" id="ls-copy">1. Copiar texto ejecutivo</button><a id="ls-open" target="_blank" rel="noopener noreferrer" class="ls-primary">2. Abrir LinkedIn ↗</a></div><button type="button" id="ls-copylink">Copiar enlace del proyecto</button><p class="hint">Pega el texto encima del enlace y conserva la tarjeta adjunta. Comprueba los párrafos en LinkedIn antes de publicar. Si el navegador móvil elimina los saltos de línea, prueba el editor de publicaciones de la aplicación de LinkedIn. Si la tarjeta no aparece, pega también el enlace.</p></div>
 </div></div>
 </section><div class="layout" id="projects" hidden><section><h2>Proyectos</h2><button id="add" disabled>+ Nuevo proyecto</button><div id="list"></div></section><section id="editor">Selecciona un proyecto.</section></div><div class="publish"><button class="primary" id="publish" disabled>Preparar publicación de cambios</button><p class="hint">Copia los cambios y abre GitHub. Pega el contenido y confirma los cambios para publicarlos.</p></div></main></div>
 <div id="studio-social" role="tabpanel" aria-labelledby="studio-social-tab" hidden>
@@ -166,8 +166,20 @@ let catalog=[],chosen='',loaded=false,pending=null;
 const drafts=new Map();
 const say=message=>ui.status.textContent=message;
 const asText=x=>typeof x==='string'?x.trim():'';
-function bold(t){return Array.from(asText(t).normalize('NFD'),c=>{const n=c.codePointAt(0);return n>=65&&n<=90?String.fromCodePoint(0x1D5D4+n-65):n>=97&&n<=122?String.fromCodePoint(0x1D5EE+n-97):c}).join('').normalize('NFC')}
-function template(p){const sections=[['Desafío',p.problem],['Solución',p.solution],['Valor empresarial',p.impact],['Estado del proyecto',p.status]];return [bold(asText(p.title).toUpperCase()),asText(p.category),asText(p.description),...sections.filter(x=>asText(x[1])).map(x=>'🔹 '+bold(x[0])+'\n'+asText(x[1])),'▶ Explora el proyecto y sus evidencias en la tarjeta adjunta.','#Engineering #Innovation '+(tags[p.id]||'#Technology')].filter(Boolean).join('\n\n')}
+// El texto que viaja a LinkedIn es portátil, sin pseudo-negritas Unicode.
+function sentence(value){
+ const text=asText(value).replace(/\s+/g,' ');
+ return text&&!/[.!?…]$/.test(text)?text+'.':text;
+}
+function template(p){
+ const title=asText(p.title).replace(/\s+/g,' ').toLocaleUpperCase('es');
+ const category=asText(p.category).replace(/\s+/g,' ');
+ const sections=[['DESAFÍO',p.problem],['SOLUCIÓN',p.solution],['VALOR EMPRESARIAL',p.impact],['ESTADO DEL PROYECTO',p.status]];
+ const paragraphs=[title+(category?' | '+category:''),...([p.description].filter(v=>asText(v)).map(v=>'• PROYECTO: '+sentence(v))),...sections.filter(x=>asText(x[1])).map(x=>'• '+x[0]+': '+sentence(x[1])),'▶ Explora el proyecto y sus evidencias en el portafolio.','#Engineering #Innovation '+(tags[p.id]||'#Technology')];
+ // Espacios explícitos, viñetas, dos puntos y puntuación: si el editor móvil
+ // elimina los saltos de línea, cada apartado sigue separado y legible.
+ return paragraphs.filter(Boolean).join(' \n\n ');
+}
 function direct(p){return base+'#proyecto='+encodeURIComponent(p.id)}
 function shareUrl(p){return known.has(p.id)?base+'linkedin-'+p.id+'.html':direct(p)}
 function show(id){
@@ -219,7 +231,7 @@ async function copyText(value){
  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);return true}}catch(e){}
  const input=document.createElement('textarea');input.value=value;input.setAttribute('readonly','');input.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';document.body.append(input);input.focus();input.select();input.setSelectionRange(0,value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}input.remove();return ok;
 }
-ui.copy.addEventListener('click',async()=>{if(await copyText(ui.text.value))say('Texto copiado. Pulsa Abrir LinkedIn y pégalo en tu publicación.');else{ui.text.focus();ui.text.select();say('Texto seleccionado. Usa la opción Copiar de tu dispositivo.')}});
+ui.copy.addEventListener('click',async()=>{if(await copyText(ui.text.value))say('Texto copiado. Pulsa Abrir LinkedIn, pega el texto antes del enlace y revisa los párrafos.');else{ui.text.focus();ui.text.select();say('Texto seleccionado. Usa la opción Copiar de tu dispositivo.')}});
 ui.copylink.addEventListener('click',async()=>{const p=catalog.find(item=>item.id===chosen);if(!p)return;const link=shareUrl(p);if(await copyText(link))say('Enlace copiado.');else prompt('Copia este enlace:',link)});
 window.openLinkedInStudio=function(id){
  tab('linkedin-studio');
