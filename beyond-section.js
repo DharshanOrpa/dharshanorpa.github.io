@@ -1,0 +1,46 @@
+(function(){
+'use strict';
+const $=id=>document.getElementById('be-'+id);
+const categories=['Tecnología solidaria','Bienestar animal','Medio ambiente','Voluntariado'];
+const states=['Propuesta','En evaluación','En ejecución','Finalizada'];
+const defaultData=()=>({version:1,settings:{paypal:'https://www.paypal.com/donate/?hosted_button_id=YAVZYEKWGBYXU',playlist:'',whatsapp:'',email:''},initiatives:[]});
+function node(tag,txt,cls){const n=document.createElement(tag);if(txt!=null)n.textContent=String(txt);if(cls)n.className=cls;return n}
+function link(raw){try{let u=new URL(raw,location.href);return raw&&['https:','http:'].includes(u.protocol)?u:null}catch{return null}}
+function imageUrl(raw){if(typeof raw==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw))return raw;return link(raw)?.href||''}
+function img(raw,alt){const src=imageUrl(raw);if(!src)return null;const n=node('img');n.src=src;n.alt=alt;n.loading='lazy';n.onerror=()=>n.remove();return n}
+function youtubeId(raw){const u=link(raw);if(!u)return '';const h=u.hostname.toLowerCase();const id=h==='youtu.be'?u.pathname.split('/')[1]:['youtube.com','www.youtube.com','m.youtube.com','www.youtube-nocookie.com'].includes(h)?u.searchParams.get('v')||u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1]:'';return /^[\w-]{11}$/.test(id||'')?id:''}
+function playlistUrl(raw){const u=link(raw);return u&&['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)&&u.searchParams.get('list')?u.href:''}
+function paypalUrl(raw){const u=link(raw);return u&&u.protocol==='https:'&&['paypal.com','www.paypal.com'].includes(u.hostname)?u.href:''}
+function whats(raw){const u=link(raw);if(u&&['wa.me','api.whatsapp.com','web.whatsapp.com'].includes(u.hostname))raw=u.hostname==='wa.me'?u.pathname.slice(1):u.searchParams.get('phone')||'';const n=String(raw||'').replace(/[\s()+-]/g,'');return /^\d{8,15}$/.test(n)?n:''}
+function email(raw){return /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(String(raw||''))?raw:''}
+function options(sel,vals){for(const v of vals){const o=node('option',v);o.value=v;sel.append(o)}}
+function validateData(d){if(!d||!Array.isArray(d.initiatives))throw Error('El archivo no es beyond.json válido.');return {version:1,settings:{...defaultData().settings,...d.settings},initiatives:d.initiatives.filter(p=>p&&typeof p==='object').map(p=>({...p,photos:Array.isArray(p.photos)?p.photos.filter(x=>typeof x==='string'):[],videos:Array.isArray(p.videos)?p.videos.filter(x=>typeof x==='string'):[]}))}}
+async function loadData(){const r=await fetch('beyond.json',{cache:'no-store'});if(!r.ok)throw Error('No se pudo cargar beyond.json (HTTP '+r.status+').');return validateData(await r.json())}
+async function profile(){try{const r=await fetch('projects.json',{cache:'no-store'});if(r.ok)return (await r.json()).profile||{}}catch{}return {}}
+async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch{const a=node('textarea');a.value=text;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
+
+const section=document.getElementById('impacto-social');
+function selectPanel(panel){for(const id of ['overview','proposalPanel','support'])$(id).hidden=id!==panel;section.querySelectorAll('.be-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bePanel===panel)));}
+section.querySelectorAll('[data-be-panel]').forEach(b=>b.addEventListener('click',()=>{selectPanel(b.dataset.bePanel);if(!b.classList.contains('be-tab'))section.querySelector('.be-tab[aria-pressed="true"]').focus();}));
+
+'use strict';
+let data=defaultData();
+options($('filterCat'),categories);options($('filterStatus'),states);options($('category'),categories);
+function detail(p){const d=$('detailBody');const title=node('h2',p.title);title.id='be-detailTitle';d.replaceChildren(node('p',p.category,'be-status'),title,node('p',[p.location,p.status].filter(Boolean).join(' · '),'be-note'));
+for(const [k,l] of [['description','Desafío'],['solution','Solución o plan de acción'],['impact','Avances y resultados'],['resources','Uso de recursos']])if(p[k])d.append(node('h3',l),node('p',p[k],'be-message'));
+if(p.credit)d.append(node('p','Propuesta compartida por '+p.credit,'be-note'));
+if(p.photos.length||p.videos.length)d.append(node('h3','Evidencias'));
+const g=node('div',null,'be-gallery');for(const raw of p.photos){const i=img(raw,'Evidencia de '+p.title);if(i){const a=node('a');a.href=i.src;a.target='_blank';a.rel='noopener noreferrer';a.append(i);g.append(a)}}d.append(g);
+for(const raw of p.videos){const id=youtubeId(raw);if(!id)continue;const f=node('iframe',null,'be-video');f.src='https://www.youtube-nocookie.com/embed/'+id;f.title='Video de '+p.title;f.loading='lazy';f.allow='accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';f.allowFullscreen=true;d.append(f);const a=node('a','Ver en YouTube ↗');a.href='https://www.youtube.com/watch?v='+id;a.target='_blank';a.rel='noopener noreferrer';d.append(a)}
+if($('detail').showModal)$('detail').showModal();else $('detail').setAttribute('open','')}
+$('closeDetail').onclick=()=>$('detail').close();
+function render(){const list=data.initiatives.filter(p=>p.published===true&&p.title&&(!$('filterCat').value||p.category===$('filterCat').value)&&(!$('filterStatus').value||p.status===$('filterStatus').value));const grid=$('initiativeList');grid.replaceChildren();grid.hidden=!list.length;$('empty').hidden=!!list.length;$('empty').textContent=data.initiatives.some(p=>p.published===true)?'No hay iniciativas para los filtros seleccionados.':'Aún no hay iniciativas publicadas. Las primeras causas y sus evidencias aparecerán aquí.';
+for(const p of list){const c=node('article',null,'be-card');const i=img(p.photos[0],p.title);if(i){i.className='be-cover';c.append(i)}c.append(node('p',p.status+' · '+p.category,'be-status'),node('h3',p.title),node('p',p.location,'be-note'),node('p',String(p.description||'').slice(0,180)+(String(p.description||'').length>180?'…':'')));const b=node('button','Ver iniciativa y evidencias','be-button be-secondary');b.onclick=()=>detail(p);c.append(b);grid.append(c)}}
+$('filterCat').onchange=$('filterStatus').onchange=render;
+function setContact(){const wa=document.querySelector('#socials a[aria-label="WhatsApp"]')?.href||'',mail=document.querySelector('#socials a[aria-label="Correo electrónico"]')?.getAttribute('href')||'';const n=whats(data.settings.whatsapp)||whats(wa),e=email(data.settings.email)||email(mail.replace(/^mailto:/i,''));return {n,e}}
+$('proposal').addEventListener('submit',ev=>{ev.preventDefault();const msg=['BEYOND ENGINEERING — Propuesta de causa','Nombre: '+($('person').value.trim()||'No indicado'),'Área: '+$('category').value,'Ubicación aproximada: '+$('place').value.trim(),'Desafío: '+$('problem').value.trim()].join('\n');$('draft').value=msg;const {n,e}=setContact();$('waSend').hidden=!n;$('emailSend').hidden=!e;if(n)$('waSend').href='https://wa.me/'+n+'?text='+encodeURIComponent(msg);if(e)$('emailSend').href='mailto:'+e+'?subject='+encodeURIComponent('Propuesta de causa | Beyond Engineering')+'&body='+encodeURIComponent(msg);$('formStatus').textContent=n||e?'Se abrirá el canal elegido; debes confirmar el envío allí.':'Los canales de contacto no están disponibles. Puedes copiar la propuesta.';$('submission').hidden=false;$('submission').scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('proposal').addEventListener('input',()=>{$('submission').hidden=true});
+$('copyDraft').onclick=async()=>{$('formStatus').textContent=await copyText($('draft').value)?'Mensaje copiado.':'Selecciona el texto y cópialo manualmente.'};
+(async()=>{try{data=await loadData();render();const pay=paypalUrl(data.settings.paypal);if(pay){$('paypal').href=pay;$('paypal').hidden=false}const pl=playlistUrl(data.settings.playlist);if(pl){$('playlist').href=pl;$('playlist').hidden=false}}catch(e){$('empty').textContent='Las iniciativas no están disponibles en este momento.';$('filterStatus').disabled=$('filterCat').disabled=true}$('prepare').disabled=false})()
+
+})();

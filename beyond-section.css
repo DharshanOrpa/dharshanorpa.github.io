@@ -1,0 +1,59 @@
+/* Scoped to the existing portfolio's social impact section. */
+#impacto-social{--be-accent:#86e2c9;--be-muted:#b2c5d7;--be-surface:#101e30;--be-border:#30495c;scroll-margin-top:18px;padding:45px 0}
+#impacto-social *,#impacto-social *::before,#impacto-social *::after{box-sizing:border-box}
+#impacto-social .be-intro{display:grid;grid-template-columns:1fr 200px;align-items:center;gap:28px;background:linear-gradient(120deg,#132b36,#101e30 72%);border:1px solid #375667;border-radius:18px;padding:28px 30px 26px}
+#impacto-social .be-kicker{color:var(--be-accent);font-size:12px;font-weight:700;letter-spacing:.13em}
+#impacto-social h2.be-heading{margin:7px 0 3px;font-size:clamp(29px,4.7vw,43px);letter-spacing:-.04em;line-height:1.12}
+#impacto-social .be-tagline{font-size:19px;color:var(--be-accent);margin:5px 0 8px;font-weight:600}
+#impacto-social .be-desc{max-width:670px;color:var(--be-muted);margin:8px 0;font-size:15px}
+#impacto-social .be-logo{width:200px;max-width:100%;background:#e5eee4;border-radius:14px;padding:10px;justify-self:end}
+#impacto-social .be-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+#impacto-social .be-tab{border:1px solid var(--be-border);background:#14263a;color:#d4e4f2;padding:10px 18px;font-weight:650;border-radius:8px;cursor:pointer}
+#impacto-social .be-tab[aria-pressed=true]{background:var(--be-accent);color:#082d28;border-color:var(--be-accent)}
+#impacto-social .be-tab:hover{border-color:var(--be-accent)}
+#impacto-social .be-areas,#impacto-social .be-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:14px 0 25px}
+#impacto-social .be-area,#impacto-social .be-card,#impacto-social .be-panel{background:var(--be-surface);border:1px solid var(--be-border);border-radius:12px;padding:18px;min-width:0}
+#impacto-social .be-area{border-top:3px solid var(--be-category,#86e2c9)}
+#impacto-social .be-area:nth-child(2){--be-category:#a3ccff}
+#impacto-social .be-area:nth-child(3){--be-category:#f2cb81}
+#impacto-social .be-area:nth-child(4){--be-category:#b5d9a5}
+#impacto-social h3{font-size:19px;line-height:1.25;margin:0 0 10px}
+#impacto-social .be-area h3{color:var(--be-category,#86e2c9);font-size:16px}
+#impacto-social .be-area p{font-size:14px;line-height:1.55;margin:0;color:var(--be-muted)}
+#impacto-social .be-title-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+#impacto-social .be-title-row h3{margin:0}
+#impacto-social .be-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#impacto-social .be-filters select{width:auto;max-width:100%}
+#impacto-social .be-empty{border:1px dashed var(--be-border);border-radius:10px;color:var(--be-muted);padding:18px;margin:15px 0}
+#impacto-social .be-cards{grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0}
+#impacto-social .be-card p{overflow-wrap:anywhere;color:var(--be-muted);margin:7px 0}
+#impacto-social .be-card .be-cover{width:100%;height:155px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+#impacto-social .be-panel{max-width:850px;padding:24px}
+#impacto-social .be-panel p{color:var(--be-muted)}
+#impacto-social .be-donate{background:linear-gradient(125deg,#153a35,#102732);border-color:#39635a}
+#impacto-social .be-donate h3{font-size:26px}
+#impacto-social .be-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#impacto-social label{display:block;font-size:14px;font-weight:650;margin:12px 0 4px}
+#impacto-social input,#impacto-social textarea,#impacto-social select{display:block;width:100%;min-width:0;padding:10px 12px;border:1px solid #385169;background:#0a1625;color:#edf4ff;border-radius:8px;font:inherit}
+#impacto-social textarea{min-height:105px;resize:vertical}
+#impacto-social .be-check{display:flex;gap:10px;align-items:flex-start;font-weight:400;color:var(--be-muted)}
+#impacto-social .be-check input{width:auto;margin-top:6px}
+#impacto-social .be-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+#impacto-social .be-button{display:inline-flex;justify-content:center;align-items:center;background:var(--be-accent);color:#082d28;border:1px solid transparent;padding:10px 17px;font:inherit;font-weight:700;border-radius:8px;text-decoration:none;cursor:pointer}
+#impacto-social .be-button:hover{filter:brightness(1.1);text-decoration:none}
+#impacto-social .be-button:disabled{opacity:.5;cursor:wait}
+#impacto-social .be-secondary{background:transparent;color:var(--be-accent);border-color:#41615e}
+#impacto-social .be-paypal{background:#f2cb81;color:#201c10}
+#impacto-social .be-note{font-size:13px;color:var(--be-muted)}
+#impacto-social .be-status{font-size:13px;font-weight:650;color:var(--be-accent)}
+#impacto-social .be-message{white-space:pre-wrap;overflow-wrap:anywhere}
+#impacto-social .be-detail{max-width:850px;width:calc(100% - 28px);max-height:90dvh;overflow:auto;background:#122234;color:#edf4ff;border:1px solid #456078;border-radius:16px;padding:24px}
+#impacto-social .be-detail::backdrop{background:#000b}
+#impacto-social .be-detail .be-close{float:right}
+#impacto-social .be-detail h2{font-size:30px;margin:10px 0}
+#impacto-social .be-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#impacto-social .be-gallery img{width:100%;max-height:400px;object-fit:contain;background:#0a1625;border-radius:8px}
+#impacto-social .be-video{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;margin:12px 0;padding:0}
+#impacto-social [hidden]{display:none!important}
+@media(max-width:800px){#impacto-social .be-areas,#impacto-social .be-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#impacto-social .be-intro{grid-template-columns:1fr 140px;padding:20px;gap:15px}#impacto-social .be-logo{width:140px}}
+@media(max-width:490px){#impacto-social .be-intro{grid-template-columns:1fr;gap:14px}#impacto-social .be-logo{width:100px;grid-row:1;justify-self:start}#impacto-social .be-tabs{gap:6px;display:grid;grid-template-columns:1fr}#impacto-social .be-areas,#impacto-social .be-cards,#impacto-social .be-fields,#impacto-social .be-gallery{grid-template-columns:1fr}#impacto-social .be-panel{padding:17px}#impacto-social .be-filters{width:100%}#impacto-social .be-filters select{flex:1;min-width:0}#impacto-social .be-tab{padding:9px 12px}}
