@@ -3,7 +3,7 @@
 const $=id=>document.getElementById('be-'+id);
 const categories=['Tecnología solidaria','Bienestar animal','Medio ambiente','Voluntariado'];
 const states=['Propuesta','En evaluación','En ejecución','Finalizada'];
-const defaultData=()=>({version:1,settings:{paypal:'https://www.paypal.com/donate/?hosted_button_id=YAVZYEKWGBYXU',playlist:'',whatsapp:'',email:''},initiatives:[]});
+const defaultData=()=>({version:1,settings:{paypal:'https://www.paypal.com/donate/?hosted_button_id=YAVZYEKWGBYXU',playlist:'',whatsapp:'',email:'',showYape:true,showPlin:true},initiatives:[],proposals:[]});
 function node(tag,txt,cls){const n=document.createElement(tag);if(txt!=null)n.textContent=String(txt);if(cls)n.className=cls;return n}
 function link(raw){try{let u=new URL(raw,location.href);return raw&&['https:','http:'].includes(u.protocol)?u:null}catch{return null}}
 function imageUrl(raw){if(typeof raw==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw))return raw;return link(raw)?.href||''}
@@ -14,12 +14,42 @@ function paypalUrl(raw){const u=link(raw);return u&&u.protocol==='https:'&&['pay
 function whats(raw){const u=link(raw);if(u&&['wa.me','api.whatsapp.com','web.whatsapp.com'].includes(u.hostname))raw=u.hostname==='wa.me'?u.pathname.slice(1):u.searchParams.get('phone')||'';const n=String(raw||'').replace(/[\s()+-]/g,'');return /^\d{8,15}$/.test(n)?n:''}
 function email(raw){return /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(String(raw||''))?raw:''}
 function options(sel,vals){for(const v of vals){const o=node('option',v);o.value=v;sel.append(o)}}
-function validateData(d){if(!d||!Array.isArray(d.initiatives))throw Error('El archivo no es beyond.json válido.');return {version:1,settings:{...defaultData().settings,...d.settings},initiatives:d.initiatives.filter(p=>p&&typeof p==='object').map(p=>({...p,photos:Array.isArray(p.photos)?p.photos.filter(x=>typeof x==='string'):[],videos:Array.isArray(p.videos)?p.videos.filter(x=>typeof x==='string'):[]}))}}
+function validateData(d){if(!d||!Array.isArray(d.initiatives))throw Error('El archivo no es beyond.json válido.');return {...d,version:1,settings:{...defaultData().settings,...d.settings},initiatives:d.initiatives.filter(p=>p&&typeof p==='object').map(p=>({...p,photos:Array.isArray(p.photos)?p.photos.filter(x=>typeof x==='string'):[],videos:Array.isArray(p.videos)?p.videos.filter(x=>typeof x==='string'):[]})),proposals:Array.isArray(d.proposals)?d.proposals.filter(p=>p&&typeof p==='object'):[]}}
 async function loadData(){const r=await fetch('beyond.json',{cache:'no-store'});if(!r.ok)throw Error('No se pudo cargar beyond.json (HTTP '+r.status+').');return validateData(await r.json())}
 async function profile(){try{const r=await fetch('projects.json',{cache:'no-store'});if(r.ok)return (await r.json()).profile||{}}catch{}return {}}
 async function copyText(text){try{await navigator.clipboard.writeText(text);return true}catch{const a=node('textarea');a.value=text;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
 
 const section=document.getElementById('impacto-social');
+function mountCarousel(id,cardSelector){
+ const track=document.getElementById(id), controls=document.querySelector('[data-carousel-controls="'+id+'"]');
+ if(!track||!controls)return;
+ const prev=controls.querySelector('[data-carousel-prev]'),next=controls.querySelector('[data-carousel-next]'),count=controls.querySelector('[data-carousel-count]');
+ const cards=()=>Array.from(track.querySelectorAll(cardSelector));
+ const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function metrics(){const list=cards(),rect=track.getBoundingClientRect(),visible=list.map((card,i)=>({i,r:card.getBoundingClientRect()})).filter(x=>x.r.right>rect.left+2&&x.r.left<rect.right-2);return {list,rect,first:visible[0]?.i??0,last:visible.at(-1)?.i??0}}
+ function update(){const {list,first,last}=metrics(),width=track.clientWidth,max=Math.max(0,track.scrollWidth-width);controls.hidden=!list.length||!width||max<3;if(!list.length){count.textContent='';return}count.textContent=(first===last?String(first+1):(first+1)+'–'+(last+1))+' de '+list.length;prev.disabled=track.scrollLeft<3;next.disabled=track.scrollLeft>=max-3;}
+ function step(direction){const {list,rect,first,last}=metrics();if(!list.length)return;const n=Math.max(1,last-first+1),target=Math.max(0,Math.min(list.length-1,first+direction*n));track.scrollTo({left:track.scrollLeft+list[target].getBoundingClientRect().left-rect.left,behavior:reduced()?'auto':'smooth'});}
+ prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+ track.addEventListener('scroll',update,{passive:true});
+ if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{track.scrollLeft=0;requestAnimationFrame(update)}).observe(track,{childList:true});
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(update).observe(track);
+ window.addEventListener('resize',update);requestAnimationFrame(update);
+}
+mountCarousel('grid','.project');mountCarousel('be-initiativeList','.be-card');mountCarousel('be-communityList','.be-card');
+function renderCommunity(){
+ const grid=$('communityList'),empty=$('communityEmpty');
+ const list=data.proposals.filter(p=>p.published===true&&p.consent===true&&String(p.title||'').trim()&&String(p.summary||'').trim()).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ grid.replaceChildren();grid.hidden=!list.length;empty.hidden=!!list.length;empty.textContent='Aún no hay propuestas aprobadas. ¿Conoces una causa? Compártela de forma privada.';
+ for(const p of list){
+ const c=node('article',null,'be-card be-comment');
+ c.append(node('div',String(p.status||'Propuesta'),'be-status'),node('h3',p.title),node('p',p.summary,'be-comment-summary'));
+ const meta=[p.author||'Comunidad',p.location,p.date].filter(Boolean).join(' · ');c.append(node('p',meta,'be-comment-meta'));grid.append(c);
+ }
+}
+const qrMethods={yape:{label:'Yape',src:'yape-qr.webp'},plin:{label:'Plin',src:'plin-qr.webp'}};
+section.querySelectorAll('[data-qr]').forEach(b=>b.addEventListener('click',()=>{const method=qrMethods[b.dataset.qr];if(!method)return;$('qrTitle').textContent='Donación voluntaria · '+method.label;$('qrImage').src=method.src;$('qrImage').alt='Código QR original de '+method.label;$('qrOriginal').href=method.src;$('qrDownload').href=method.src;const dlg=$('qrDialog');if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')}));
+$('closeQr').onclick=()=>{const dlg=$('qrDialog');if(dlg.close)dlg.close();else dlg.removeAttribute('open')};
+
 function selectPanel(panel){for(const id of ['overview','proposalPanel','support'])$(id).hidden=id!==panel;section.querySelectorAll('.be-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bePanel===panel)));}
 section.querySelectorAll('[data-be-panel]').forEach(b=>b.addEventListener('click',()=>{selectPanel(b.dataset.bePanel);if(!b.classList.contains('be-tab'))section.querySelector('.be-tab[aria-pressed="true"]').focus();}));
 
@@ -41,6 +71,6 @@ function setContact(){const wa=document.querySelector('#socials a[aria-label="Wh
 $('proposal').addEventListener('submit',ev=>{ev.preventDefault();const msg=['BEYOND ENGINEERING — Propuesta de causa','Nombre: '+($('person').value.trim()||'No indicado'),'Área: '+$('category').value,'Ubicación aproximada: '+$('place').value.trim(),'Desafío: '+$('problem').value.trim()].join('\n');$('draft').value=msg;const {n,e}=setContact();$('waSend').hidden=!n;$('emailSend').hidden=!e;if(n)$('waSend').href='https://wa.me/'+n+'?text='+encodeURIComponent(msg);if(e)$('emailSend').href='mailto:'+e+'?subject='+encodeURIComponent('Propuesta de causa | Beyond Engineering')+'&body='+encodeURIComponent(msg);$('formStatus').textContent=n||e?'Se abrirá el canal elegido; debes confirmar el envío allí.':'Los canales de contacto no están disponibles. Puedes copiar la propuesta.';$('submission').hidden=false;$('submission').scrollIntoView({behavior:'smooth',block:'nearest'})});
 $('proposal').addEventListener('input',()=>{$('submission').hidden=true});
 $('copyDraft').onclick=async()=>{$('formStatus').textContent=await copyText($('draft').value)?'Mensaje copiado.':'Selecciona el texto y cópialo manualmente.'};
-(async()=>{try{data=await loadData();render();const pay=paypalUrl(data.settings.paypal);if(pay){$('paypal').href=pay;$('paypal').hidden=false}const pl=playlistUrl(data.settings.playlist);if(pl){$('playlist').href=pl;$('playlist').hidden=false}}catch(e){$('empty').textContent='Las iniciativas no están disponibles en este momento.';$('filterStatus').disabled=$('filterCat').disabled=true}$('prepare').disabled=false})()
+(async()=>{try{data=await loadData();render();renderCommunity();$('yapeMethod').hidden=data.settings.showYape===false;$('plinMethod').hidden=data.settings.showPlin===false;const pay=paypalUrl(data.settings.paypal);if(pay){$('paypal').href=pay;$('paypal').hidden=false;$('paypalMethod').hidden=false}const pl=playlistUrl(data.settings.playlist);if(pl){$('playlist').href=pl;$('playlist').hidden=false}}catch(e){$('empty').textContent='Las iniciativas no están disponibles en este momento.';$('communityEmpty').textContent='Las propuestas no están disponibles en este momento.';$('filterStatus').disabled=$('filterCat').disabled=true}$('prepare').disabled=false})()
 
 })();

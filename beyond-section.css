@@ -57,3 +57,36 @@
 #impacto-social [hidden]{display:none!important}
 @media(max-width:800px){#impacto-social .be-areas,#impacto-social .be-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#impacto-social .be-intro{grid-template-columns:1fr 140px;padding:20px;gap:15px}#impacto-social .be-logo{width:140px}}
 @media(max-width:490px){#impacto-social .be-intro{grid-template-columns:1fr;gap:14px}#impacto-social .be-logo{width:100px;grid-row:1;justify-self:start}#impacto-social .be-tabs{gap:6px;display:grid;grid-template-columns:1fr}#impacto-social .be-areas,#impacto-social .be-cards,#impacto-social .be-fields,#impacto-social .be-gallery{grid-template-columns:1fr}#impacto-social .be-panel{padding:17px}#impacto-social .be-filters{width:100%}#impacto-social .be-filters select{flex:1;min-width:0}#impacto-social .be-tab{padding:9px 12px}}
+
+/* V3.8. Carruseles independientes: conservan el diseño y los filtros existentes. */
+.pc-toolbar{display:flex;justify-content:flex-end;align-items:center;margin:0 0 10px}
+.pc-toolbar:has(.pc-controls[hidden]){display:none}
+.pc-controls{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}
+.pc-controls .pc-count{font-size:13px;color:#a6b8ce;margin-right:2px;font-variant-numeric:tabular-nums}
+.pc-controls button,#impacto-social .pc-controls button{display:grid;place-items:center;width:40px;height:36px;padding:0;border-radius:8px;background:#14263a;color:#edf4ff;border:1px solid #36516c;font-size:25px;line-height:1;cursor:pointer}
+.pc-controls button:hover,#impacto-social .pc-controls button:hover{background:#22455a;color:#edf4ff}
+.pc-controls button:disabled,#impacto-social .pc-controls button:disabled{opacity:.3;cursor:default}
+#grid.pc-track,#impacto-social .pc-track{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 2 * var(--pc-gap,18px))/3);gap:var(--pc-gap,18px);overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#39546a transparent;padding:3px 0 12px;align-items:stretch;min-width:0;max-width:100%;-webkit-overflow-scrolling:touch}
+#grid.pc-track{--pc-gap:18px}
+#impacto-social .pc-track{--pc-gap:13px;margin-top:8px}
+#grid.pc-track>.project,#impacto-social .pc-track>.be-card{min-width:0;scroll-snap-align:start;scroll-snap-stop:normal}
+#grid.pc-track>.project:hover{transform:none;border-color:#45617d}
+#grid.pc-track:not(:has(.project)){display:block}
+#impacto-social .pc-track[hidden]{display:none!important}
+#impacto-social .be-community{border-top:1px solid var(--be-border);padding-top:22px;margin:24px 0 0}
+#impacto-social .be-comment{display:flex;flex-direction:column;gap:5px}
+#impacto-social .be-comment h3{font-size:18px;margin:0}
+#impacto-social .be-comment .be-comment-summary{font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#impacto-social .be-comment-meta{font-size:12px;color:var(--be-muted);margin-top:auto;padding-top:5px;overflow-wrap:anywhere}
+#impacto-social .be-payment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:19px 0 15px}
+#impacto-social .be-payment{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:16px;border:1px solid #36565b;background:#101f2c;border-radius:10px}
+#impacto-social .be-payment-name{font-size:20px;line-height:1.2;font-weight:750}
+#impacto-social .be-yape{color:#d1a2ff}
+#impacto-social .be-plin{color:#84dccb}
+#impacto-social .be-paypal-brand{color:#a1c5ff}
+#impacto-social .be-payment .be-button{width:100%;justify-content:center;font-size:13px;text-align:center;margin-top:auto;padding:8px 10px}
+#impacto-social .be-qr-dialog{max-width:530px}
+#impacto-social .be-qr-dialog img{display:block;width:auto;max-width:100%;height:auto;max-height:min(58vh,590px);object-fit:contain;margin:15px auto;background:white;border-radius:8px}
+@media(max-width:850px){#grid.pc-track,#impacto-social .pc-track{grid-auto-columns:calc((100% - var(--pc-gap,18px))/2)}}
+@media(max-width:560px){#grid.pc-track,#impacto-social .pc-track{grid-auto-columns:100%}#impacto-social .be-payment-grid{grid-template-columns:1fr}#impacto-social .be-payment{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}#impacto-social .be-payment .be-note{grid-row:2}#impacto-social .be-payment .be-button{grid-column:2;grid-row:1/3;width:auto;margin:0}#impacto-social .pc-controls{margin-bottom:5px}}
+@media(prefers-reduced-motion:reduce){#grid.pc-track,#impacto-social .pc-track{scroll-behavior:auto!important}}
